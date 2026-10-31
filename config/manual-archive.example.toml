@@ -1,0 +1,14 @@
+# All paths are relative to THIS file, not your working directory.
+# Copy outside the repository; never put credentials here.
+account_id = "123456789012"
+profile = "" # Empty/omitted uses normal AWS credential chain.
+region = "eu-central-1"
+bucket = "your-private-manual-bucket"
+prefix = "manuals"
+cache_dir = "../private/manual-archive/cache"
+inventory_path = "../private/manual-archive/inventory.sqlite3"
+catalogue = "../data/documents.json"
+max_file_bytes = 134217728 # 128 MiB hard upper bound
+max_total_bytes = 3221225472 # 3 GiB hard upper bound
+# Hard whole-source download deadline; bounded socket timeouts for AWS SDK calls.
+timeout = 120

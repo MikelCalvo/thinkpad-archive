@@ -13,6 +13,7 @@ Start with the [public catalogue](https://thinkpadarchive.com/) or the [project 
 ## Building and maintaining it
 
 - [Development](development.md): local checks, data audits and the repository layout.
+- [Private manual archival](manual-archive.md): opt-in S3 PDF backup and offline local inventory (no drivers or publication).
 - [Deployment](deployment.md): static hosting, Docker and the optional statistics stack.
 - [Releases](releases.md): version tags, verified offline archives and draft publication.
 - [Release checklist](release-checklist.md): checks to close before a release.
