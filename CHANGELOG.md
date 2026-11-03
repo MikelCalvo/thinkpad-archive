@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0
+
+- Add an opt-in PDF manual archivist with configurable private S3 or local-directory destinations. Keep driver packages, firmware, catalogue provenance and public download links unchanged; archived manufacturer files are not published or bundled in releases.
+- Keep a durable, destination-bound SQLite inventory with offline `status`, `plan` and JSON/CSV exports. Incremental `sync` and `retry-missing` select only unresolved source identities; completed records do not require cloud queries during normal synchronization.
+- Validate PDF content, expected sizes and SHA-256 digests before acceptance. Deduplicate stored content by digest, bind unknown-hash imports to their source URLs, and preserve explicit source failures rather than accepting substitute files or rewriting expected hashes.
+- Protect private S3 writes with account and bucket-owner checks, SSE-S3, conditional create-only uploads and pending-intent reconciliation. Verify remote checksums or exact object bytes before recording success; keep credentials outside repository configuration.
+- Allow independent local copies without AWS accounts, credentials or SDKs. Publish files atomically without overwriting existing content, reject unsafe paths and destination overlaps, enforce storage bounds, and retry file/directory persistence barriers before promoting pending or adopted copies.
+- Document separate destination configurations, trusted imports, verification, inventory backups and failure recovery. No public mirror, automatic dual-destination transaction, scheduler, archive deletion or driver-download feature is introduced.
+
 ## 1.0.0
 
 - Publish the first stable release of the bilingual ThinkPad reference catalogue, local builder and offline distribution. Keep the existing model identities, factual metadata, firmware cautions and optional aggregate-statistics privacy boundary.

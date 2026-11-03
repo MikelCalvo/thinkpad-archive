@@ -43,6 +43,26 @@ The offline copy includes catalogue pages, technical profiles and local interfac
 
 A checksum detects changed bytes. It does not authenticate the publisher if an attacker can replace both the archive and its advertised hash.
 
+## Preserve manual PDFs privately
+
+Version 1.1.0 adds an optional command-line archive for the catalogue's PDF manuals
+and specification sheets. Choose a private S3 bucket/prefix or a dedicated local
+directory. A local SQLite inventory supports offline status and JSON/CSV exports;
+incremental synchronization adds unresolved sources without querying S3 for
+already-completed records. Explicit verification rechecks the stored copies.
+
+S3 configuration accepts an AWS profile, account, region, bucket and prefix; keep
+credentials in the normal AWS credential chain, never in the repository. Local
+mode uses only Python 3.11+ and needs no AWS account or SDK. Keep separate
+configurations and inventories if maintaining both destinations.
+
+See [private manual archival](docs/manual-archive.md) for configuration examples,
+commands, SHA-256 validation, storage limits and recovery behavior. This is an
+operator-run preservation tool, not a public mirror or scheduled service. It does
+not archive drivers or firmware, alter public source links, bundle manufacturer
+files in the offline catalogue, or grant redistribution rights. Broken sources
+and checksum mismatches remain unresolved rather than being silently substituted.
+
 ## Before installing software
 
 Read the exact package README and check your machine type, variant, operating system, architecture, device and dependencies. A manufacturer listing or a matching model name does not prove that a package applies to your machine.

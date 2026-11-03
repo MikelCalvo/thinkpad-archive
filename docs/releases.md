@@ -4,6 +4,12 @@
 
 A versioned release publishes the project source plus a bilingual offline catalogue ZIP and its sibling SHA-256 file. Extract the whole ZIP and open `index.html`. The archive contains local interface assets, catalogue pages, technical profiles, the MIT license, instructions and source-rights notes. It excludes manufacturer PDFs, installers, private research, live counters and nested downloads.
 
+The 1.1.0 source also includes the opt-in [private manual archivist](manual-archive.md).
+It can preserve PDFs in S3 or a chosen local directory, with a separate offline
+inventory. Those acquired PDFs, credentials, operational configuration and
+inventories are private operator data, not release assets; the offline catalogue
+still contains external document links, not the documents themselves.
+
 Ordinary website builds also generate this distribution for the native download menu. The site download does not depend on GitHub release publication. The optional site's download counter measures its own complete ZIP responses only; it does not count GitHub downloads.
 
 ## Build and verify a distribution
