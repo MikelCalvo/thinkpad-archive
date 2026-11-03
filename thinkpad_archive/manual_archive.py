@@ -49,20 +49,25 @@ def source_identity(document):
 
 @dataclasses.dataclass(frozen=True)
 class Config:
-    account_id: str
-    region: str
-    bucket: str
-    prefix: str
-    cache_dir: Path
-    inventory_path: Path
-    catalogue: Path
+    account_id: str = ''
+    region: str = ''
+    bucket: str = ''
+    prefix: str = ''
+    cache_dir: Path = Path('cache')
+    inventory_path: Path = Path('inventory.sqlite3')
+    catalogue: Path = Path('documents.json')
     profile: str = ''
+    backend: str = 's3'
+    local_dir: Path | None = None
     max_file_bytes: int = 128 * 1024**2
     max_total_bytes: int = 3 * 1024**3
     timeout: float = 120
 
     @property
     def target_fingerprint(self):
+        if self.backend == 'local':
+            return fingerprint(['local', str(self.local_dir), self.prefix])
+        # Preserve existing S3 receipt identities exactly.
         return fingerprint([self.account_id, self.bucket, self.prefix])
 
     def object_key(self, digest):
@@ -79,13 +84,31 @@ def load_config(path, **overrides):
         for name in ['cache_dir', 'inventory_path', 'catalogue']:
             p = Path(data[name]).expanduser()
             data[name] = (path.parent / p).resolve()
+        if data.get('local_dir') is not None:
+            p = Path(data['local_dir']).expanduser()
+            if not str(data['local_dir']).strip():
+                raise ValueError()
+            # Keep symlink components visible to the publication guard.
+            data['local_dir'] = Path(os.path.abspath(path.parent / p))
         config = Config(**data)
-        if not re.fullmatch(r'\d{12}', config.account_id):
+        if config.backend not in {'s3', 'local'}:
             raise ValueError()
-        if not re.fullmatch(r'[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]', config.bucket):
-            raise ValueError()
-        if not re.fullmatch(r'[a-z0-9-]+', config.region):
-            raise ValueError()
+        if config.backend == 's3':
+            if not re.fullmatch(r'\d{12}', config.account_id):
+                raise ValueError()
+            if not re.fullmatch(r'[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]', config.bucket):
+                raise ValueError()
+            if not re.fullmatch(r'[a-z0-9-]+', config.region):
+                raise ValueError()
+        else:
+            if config.local_dir is None:
+                raise ValueError()
+            destination = config.local_dir.resolve()
+            cache = config.cache_dir.resolve()
+            if (destination.is_relative_to(cache) or cache.is_relative_to(destination)
+                    or config.catalogue.is_relative_to(destination)
+                    or config.inventory_path.is_relative_to(destination)):
+                raise ValueError()
         if not isinstance(config.profile, str) or not isinstance(config.prefix, str):
             raise ValueError()
         prefix = config.prefix.strip('/')
@@ -153,7 +176,8 @@ def plan(config):
 def status(config):
     rows = plan(config)
     counts = collections.Counter(row['status'] for row in rows)
-    objects = {row['s3_key']: row['bytes'] for row in rows if row['status'] == 'archived'}
+    objects = {row.get('destination_path') or row['s3_key']: row['bytes']
+               for row in rows if row['status'] == 'archived'}
     return dict(total=len(rows), archived=counts['archived'], failed=counts['failed'],
                 pending=counts['pending'], missing=counts['missing'],
                 skipped_non_pdf=counts['skipped_non_pdf'], unique_objects=len(objects),
@@ -494,7 +518,10 @@ def fsync_dir(path):
 
 
 def sync(config, *, s3=None, downloader=None, import_dirs=(), limit=None):
-    """Missing-only sync. Intent is committed before conditional single-part PUT."""
+    """Missing-only sync. Intent is committed before conditional publication."""
+    if config.backend == 'local':
+        from .local_manual_archive import sync_local
+        return sync_local(config, downloader=downloader, import_dirs=import_dirs, limit=limit)
     if limit is not None and (type(limit) is not int or limit < 1):
         raise ValueError('limit must be positive')
     processed = errors = 0
@@ -595,6 +622,9 @@ def safe_error(error):
 
 
 def verify(config, *, s3=None, limit=None):
+    if config.backend == 'local':
+        from .local_manual_archive import verify_local
+        return verify_local(config, limit=limit)
     if limit is not None and (type(limit) is not int or limit < 1):
         raise ValueError('limit must be positive')
     errors = processed = 0

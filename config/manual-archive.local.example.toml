@@ -1,0 +1,11 @@
+# Local manual archive; needs only Python's standard library, never AWS.
+# All paths resolve relative to THIS config file.
+backend = "local"
+local_dir = "../private/manual-copies"
+prefix = "manuals"
+cache_dir = "../private/manual-archive/cache"
+inventory_path = "../private/manual-archive/local-inventory.sqlite3"
+catalogue = "../data/documents.json"
+max_file_bytes = 134217728
+max_total_bytes = 3221225472
+timeout = 120

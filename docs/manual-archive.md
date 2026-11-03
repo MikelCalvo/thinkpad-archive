@@ -1,13 +1,68 @@
 # Private manual archive (opt-in)
 
 This CLI archives PDF records from `data/documents.json` to a **private** S3
-prefix. It never reads `drivers.json`, downloads installers, publishes URLs,
+prefix or a chosen **local filesystem directory**. It never reads `drivers.json`,
+downloads installers, publishes URLs,
 modifies catalogue provenance, deletes remote objects, or schedules work.
 The current catalogue contains 489 records: 488 PDF URLs and one reference
 record reported as `skipped_non_pdf`. A PDF's source availability does not imply
 redistribution permission; see [sources and rights](sources-and-rights.md).
 
-## Configuration and credentials
+## Local destination (no AWS required)
+
+Copy [the local example](../config/manual-archive.local.example.toml) and set:
+
+```toml
+backend = "local"
+local_dir = "/your/chosen/manual-copies"
+prefix = "manuals"
+cache_dir = "/your/archive-state/cache"
+inventory_path = "/your/archive-state/inventory.sqlite3"
+catalogue = "/your/checkout/data/documents.json"
+```
+
+Use the same `status`, `plan`, `sync`, `retry-missing`, `verify` and `export`
+commands shown below. Local mode needs only Python's standard library, no AWS
+account, SDK, credentials, STS or S3 calls. Source downloads still use the Internet
+unless all selected files are available in cache or trusted `--import-dir` inputs.
+
+Files are copied to `local_dir/<prefix>/sha256/<digest>.pdf`; `prefix` can be empty.
+They are independent copies, not hardlinks to cache/import files. A same-directory
+temporary copy is flushed, rehashed and atomically published without replacing an
+existing file; a valid existing copy is adopted, while a corrupt existing file is
+left unchanged and reported unresolved. Pending intents are reconciled on retry.
+Before recording success for a new, adopted or pending object, the file and its
+publication-directory chain are fsynced. A failed barrier stays unresolved;
+`sync` and `verify` retry it rather than accepting a readable hash alone. The
+pre-publication existing ancestor is retained in the pending intent and shared
+across all source receipts for that destination tree. Grouped verification uses
+the longest saved directory obligation, so neither a later source nor a failed
+new-directory retry can shorten it.
+`verify` rehashes destination bytes; if a copy has been removed, a following sync
+can recreate it. To replace a corrupt file, move it aside yourself first; the CLI
+never deletes or overwrites archive content.
+
+Choose a dedicated, operator-owned directory with enough space. Destination and
+cache trees must not overlap; do not place the catalogue or inventory inside the
+destination. Destination symlink components are refused. Publication requires
+atomic hardlink support on the destination filesystem (ordinary Linux filesystems
+and persistent bind mounts support this); unsupported filesystems fail safely.
+Copies, retained partials and other files beneath `local_dir` share the configured
+3 GiB maximum. Cache is separately bounded, so allow space for both trees. No
+automatic cleanup or file version history is provided by the local backend.
+
+The inventory binds local receipts to the absolute configured destination plus
+prefix, independently of S3 receipts. Moving/changing a destination therefore
+starts a fresh target view and cannot inherit another target's success. Keep
+separate TOML files for local and S3; run each to maintain both copies. This is
+not an automatic dual-destination transaction. Existing configs without `backend`
+continue to use S3 with unchanged target fingerprints and receipt compatibility.
+
+Local exports contain `backend`, `destination_path`, measured hashes/sizes and
+verification times, not fake S3 keys or VersionIds. Status remains a fast view of
+saved receipts; it does not rehash files until an explicit `verify`.
+
+## S3 configuration and credentials
 
 Python 3.11+ is required. Copy [the example](../config/manual-archive.example.toml)
 to a private local path and edit the account, bucket and paths. **Every relative
@@ -23,7 +78,7 @@ overrides are ignored. Use ordinary AWS endpoints and a private bucket with all
 public-access blocks, versioning, BucketOwnerEnforced and default SSE-S3.
 PUT explicitly requests SSE-S3 (`AES256`), never a public ACL.
 
-Only `sync`, `retry-missing` and `verify` need the optional SDK:
+Only S3 `sync`, `retry-missing` and `verify` need the optional SDK:
 
 ```sh
 python -m venv /private/local/archive-venv

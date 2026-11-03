@@ -1,5 +1,6 @@
 # All paths are relative to THIS file, not your working directory.
 # Copy outside the repository; never put credentials here.
+backend = "s3" # Default when omitted; legacy configurations remain compatible.
 account_id = "123456789012"
 profile = "" # Empty/omitted uses normal AWS credential chain.
 region = "eu-central-1"
