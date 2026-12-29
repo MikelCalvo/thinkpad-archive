@@ -8,7 +8,7 @@ ThinkPad Archive is an independent community project. It is not affiliated with 
 
 ## Find your model
 
-Open [thinkpadarchive.com](https://thinkpadarchive.com/) and search the complete catalogue from **ALL**. Filter by family, manuals or software, or choose a documented year on the timeline. Each model page brings together:
+Open [thinkpadarchive.com](https://thinkpadarchive.com/) and search the complete catalogue from **ALL** by model, alias or a documented four-character machine type such as `20L5`. Filter by family, manuals or software, or choose a documented year on the timeline. Each model page brings together:
 
 - Source-backed technical specifications, historical context and dated evidence where available.
 - Repair manuals, specification sheets and official support links when available. Known broken document links retain their source and show a verified historical alternative where available.

@@ -23,8 +23,8 @@
   "driver_count": "Entradas de metadatos de controladores",
   "manual_count": "Referencias de manuales",
   "browse_heading": "Encuentra tu ThinkPad",
-  "search": "Modelos",
-  "search_hint": "Modelo…",
+  "search": "Modelo o tipo de máquina",
+  "search_hint": "Ej. T480 o 20L5",
   "family": "Familia",
   "all_families": "Todas las familias",
   "all_entries": "Todas las entradas",
@@ -195,5 +195,7 @@
   "resource_no_alternative": "Sin alternativa verificada para este modelo.",
   "resource_view_repair": "Ver manuales de reparación",
   "resource_view_specs": "Ver fichas de especificaciones",
-  "resource_open_pdf": "Abrir PDF"
+  "resource_open_pdf": "Abrir PDF",
+  "catalogue_filters": "Filtros",
+  "machine_types": "Tipos de máquina"
 }

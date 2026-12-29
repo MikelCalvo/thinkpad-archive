@@ -9,7 +9,18 @@
   var empty = document.getElementById("empty-results");
   var body = document.getElementById("model-rows");
   if (!form || !search || !family || !drivers || !manuals || !empty || !body) { return; }
-  var rows = body.getElementsByTagName("tr");
+  var rows = Array.prototype.slice.call(body.getElementsByTagName("tr"));
+  var knownTypes = Object.create(null);
+  var records = rows.map(function (row, index) {
+    var types = (row.getAttribute("data-machine-types") || "").toLowerCase().split(/\s+/).filter(Boolean);
+    types.forEach(function (code) { knownTypes[code] = true; });
+    var aliases = JSON.parse(row.getAttribute("data-model-aliases") || "[]");
+    return {row:row, index:index, types:types, aliases:aliases.map(modelKey),
+      name:modelKey(row.getAttribute("data-model-name") || ""),
+      haystack:searchText(row.getAttribute("data-search") || ""), rank:2,
+      typeLabel:row.querySelector ? row.querySelector(".model-type-codes") : null};
+  });
+  var displayedOrder = records.slice();
   var timeline = document.getElementById("timeline");
   var slider = document.getElementById("year-slider");
   var label = document.getElementById("selected-year");
@@ -108,26 +119,53 @@
     if (value.normalize) { value = value.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
     return value;
   }
+  function searchText(value) {
+    return normalized(value).trim().replace(/\b([a-z])\s+(?=\d)/g, "$1");
+  }
+  function modelKey(value) {
+    return searchText(value).replace(/^thinkpad\s+/, "").replace(/\s+/g, " ");
+  }
+  function machineType(token) {
+    var parsed = /^([0-9]{2}[a-z0-9]{2})(?:-[a-z0-9]{3,6}|[a-z0-9]{6})?$/.exec(token);
+    if (!parsed) { return ""; }
+    // Unrecognised bare numbers can be model names (for example 1400).
+    return knownTypes[parsed[1]] || token.length > 4 ? parsed[1] : "";
+  }
+  function orderRows() {
+    if (!body.appendChild) { return; }
+    var ordered = records.slice().sort(function (a, b) { return a.rank - b.rank || a.index - b.index; });
+    // Avoid moving any DOM nodes if the visible ranking is unchanged.
+    if (ordered.some(function (item, index) { return item !== displayedOrder[index]; })) {
+      ordered.forEach(function (item) { body.appendChild(item.row); });
+      displayedOrder = ordered;
+    }
+  }
   function update() {
-    var query = normalized(search.value).trim();
-    var tokens = query ? query.split(/\s+/) : [];
+    var query = searchText(search.value);
+    var exact = modelKey(query);
+    var tokens = query ? query.split(/\s+/).map(function (text) { return {text:text, type:machineType(text)}; }) : [];
     form.hidden = selected !== "all";
     var visible = 0;
     var activeYear = selected;
     for (var i = 0; i < rows.length; i += 1) {
-      var row = rows[i];
-      var haystack = normalized(row.getAttribute("data-search"));
+      var record = records[i];
+      var row = record.row;
       var years = row.getAttribute("data-years") || "";
       var yearMatch = activeYear === "all" || (activeYear === "unknown" ? (!years || row.getAttribute("data-unknown-year") === "true") : (" " + years + " ").indexOf(" " + activeYear + " ") !== -1);
       var match = yearMatch && (!family.value || row.getAttribute("data-family") === family.value) &&
         (!drivers.value || row.getAttribute("data-drivers") === drivers.value) &&
         (!manuals.value || row.getAttribute("data-manuals") === manuals.value);
       for (var j = 0; j < tokens.length && match; j += 1) {
-        match = haystack.indexOf(tokens[j]) !== -1;
+        var token = tokens[j];
+        match = token.type ? record.types.indexOf(token.type) !== -1 || record.name === token.text || record.aliases.indexOf(token.text) !== -1
+          : record.haystack.indexOf(token.text) !== -1;
       }
+      record.rank = !match || !exact ? 2 : record.name === exact ? 0 : record.aliases.indexOf(exact) !== -1 ? 1 : 2;
       row.hidden = !match;
+      if (record.typeLabel) { record.typeLabel.hidden = !query || !match; }
       if (match) { visible += 1; }
     }
+    orderRows();
     empty.hidden = visible !== 0;
     if (timeline) {
       timeline.setAttribute("data-selected-year", activeYear);
@@ -228,6 +266,12 @@
       update();
       centerSelected(false);
     });
+  }
+  var filterOptions = document.getElementById("catalogue-filter-options");
+  if (filterOptions && window.matchMedia) {
+    var desktop = window.matchMedia("(min-width: 721px)");
+    if (desktop.matches) { filterOptions.open = true; }
+    if (desktop.addEventListener) { desktop.addEventListener("change", function () { filterOptions.open = desktop.matches; }); }
   }
   readURL();
   update();

@@ -45,15 +45,17 @@ class LandingCleanup(unittest.TestCase):
                     'es': ['Modelo', 'Familia', 'Manuales', 'Controladores y software']}
         for lang, text in self.catalogue_pages():
             with self.subTest(lang=lang):
-                head = text.split('<thead>', 1)[1].split('</thead>', 1)[0]
+                head_match = re.search(r'<thead\b[^>]*>(.*?)</thead>', text)
+                assert head_match is not None, 'Catalogue table header is missing'
+                head = head_match.group(1)
                 self.assertEqual([plain(cell) for cell in re.findall(r'<th[^>]*>(.*?)</th>', head)], expected[lang])
 
     def test_all_view_filter_labels_and_options_are_concise(self):
         expected = {
-            'en': {'labels': ['Models', 'Family', 'Drivers & Software', 'Manuals'],
-                   'hint': 'Model…', 'options': ['With manuals', 'Without manuals', 'With drivers & software', 'Without drivers & software']},
-            'es': {'labels': ['Modelos', 'Familia', 'Controladores y software', 'Manuales'],
-                   'hint': 'Modelo…', 'options': ['Con manuales', 'Sin manuales', 'Con controladores y software', 'Sin controladores y software']}}
+            'en': {'labels': ['Model or machine type', 'Family', 'Drivers & Software', 'Manuals'],
+                   'hint': 'e.g. T480 or 20L5', 'options': ['With manuals', 'Without manuals', 'With drivers & software', 'Without drivers & software']},
+            'es': {'labels': ['Modelo o tipo de máquina', 'Familia', 'Controladores y software', 'Manuales'],
+                   'hint': 'Ej. T480 o 20L5', 'options': ['Con manuales', 'Sin manuales', 'Con controladores y software', 'Sin controladores y software']}}
         for lang, text in self.catalogue_pages():
             with self.subTest(lang=lang):
                 form = text.split('<form id="filters"', 1)[1].split('</form>', 1)[0]
@@ -65,19 +67,21 @@ class LandingCleanup(unittest.TestCase):
 
     def test_support_cells_are_only_the_preserved_counts_and_links(self):
         for lang, text in self.catalogue_pages():
-            body = text.split('<tbody id="model-rows">', 1)[1].split('</tbody>', 1)[0]
+            body_match = re.search(r'<tbody\s+id="model-rows"[^>]*>(.*?)</tbody>', text)
+            assert body_match is not None, 'Catalogue table rows are missing'
+            body = body_match.group(1)
             rows = re.findall(r'<tr\b[^>]*>(.*?)</tr>', body)
             self.assertEqual(len(rows), 3)
             for row in rows:
-                cells = re.findall(r'<td>(.*?)</td>', row)
+                cells = re.findall(r'<td[^>]*>(.*?)</td>', row)
                 self.assertEqual(len(cells), 3)
                 for cell in cells[1:]:
                     self.assertRegex(plain(cell), r'^\d+$')
                     self.assertNotIn('<span', cell)
                 self.assertIn('class="alias"', cells[0])  # family/era remains
             self.assertIn('<span class="alias">700 C</span>', body)
-            self.assertRegex(body, r'href="[^"]*700c\.html#manuals">1</a>')
-            self.assertRegex(body, r'href="[^"]*700c\.html#drivers">2</a>')
+            self.assertRegex(body, r'href="[^"]*700c\.html#manuals"(?: aria-label="[^"]*")?>1</a>')
+            self.assertRegex(body, r'href="[^"]*700c\.html#drivers"(?: aria-label="[^"]*")?>2</a>')
 
     def test_matching_counter_is_absent_and_timeline_counts_remain(self):
         for lang, text in self.catalogue_pages():

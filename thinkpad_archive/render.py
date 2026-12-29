@@ -220,6 +220,13 @@ class Renderer:
         return (self.resources['unavailable'].get(doc['url']),
                 self.resources['alternatives'].get((model['id'], doc['id'])))
 
+    def machine_type_references(self, lang, model):
+        groups = model.get('machine_types', [])
+        if not groups:
+            return ''
+        links = ' · '.join(self.remote(group['url'], ', '.join(group['codes'])) for group in groups)
+        return '<p class="machine-type-references"><strong>' + e(self.locales[lang]['machine_types']) + ':</strong> ' + links + '</p>'
+
     def resource_shortcuts(self, lang, model):
         if self.resources is None:
             return ''
@@ -393,8 +400,8 @@ class Renderer:
         selected_count = sum(selected_model(model) for model in data['models'])
         body = '<section class="hero"><h1 class="archive-title" aria-label="ThinkPad Archive"><span class="title-word" aria-hidden="true">Th<span class="title-i">i</span>nkPad</span> <span class="archive-word" aria-hidden="true">Archive</span></h1></section>'
         body += '<section aria-label="' + e(t['catalogue']) + '">'
-        body += self.timeline(current, lang, selected)
-        body += '<form id="filters" class="filters" hidden><div class="search-field"><label for="model-search">' + e(t["search"]) + '</label><input type="search" id="model-search" placeholder="' + e(t["search_hint"]) + '" autocomplete="off"></div>'
+        body += '<form id="filters" class="filters" hidden><div class="search-field"><label for="model-search">' + e(t["search"]) + '</label><input type="search" id="model-search" placeholder="' + e(t["search_hint"]) + '" autocomplete="off" autocapitalize="off" spellcheck="false" aria-controls="model-rows"></div>'
+        body += '<details id="catalogue-filter-options" class="catalogue-filter-options"><summary>' + e(t['catalogue_filters']) + '</summary><div class="catalogue-filter-fields">'
         body += '<div><label for="family-filter">' + e(t["family"]) + '</label><select id="family-filter"><option value="">' + e(t["all_families"]) + '</option>'
         for family in sorted({m["family"] for m in data["models"]}):
             body += '<option value="' + e(family) + '">' + e(family.upper()) + '</option>'
@@ -404,8 +411,9 @@ class Renderer:
             for presence in ("with", "without"):
                 body += '<option value="' + presence + '">' + e(t[presence + '_' + singular]) + '</option>'
             body += '</select></div>'
-        body += '<button type="reset">' + e(t["reset"]) + '</button></form>'
-        body += '<div class="table-wrap" role="region" aria-labelledby="selected-year" tabindex="0"><table class="catalogue"><thead><tr>' + ''.join('<th scope="col">' + e(t[key]) + '</th>' for key in ("model", "family", "manual_availability", "driver_availability")) + '</tr></thead><tbody id="model-rows">'
+        body += '<button type="reset">' + e(t["reset"]) + '</button></div></details></form>'
+        body += self.timeline(current, lang, selected)
+        body += '<div class="table-wrap catalogue-results" role="region" aria-labelledby="selected-year" tabindex="0"><table class="catalogue" role="table"><thead role="rowgroup"><tr role="row">' + ''.join('<th scope="col" role="columnheader">' + e(t[key]) + '</th>' for key in ("model", "family", "manual_availability", "driver_availability")) + '</tr></thead><tbody id="model-rows" role="rowgroup">'
         order = {key: i for i, key in enumerate(("early", "classic", "lenovo", "modern", "unknown"))}
         for model in sorted(data["models"], key=lambda m: (order[m["era"]], m["name"].casefold(), m["id"])):
             aliases = ' / '.join(model["aliases"])
@@ -414,12 +422,21 @@ class Renderer:
             model_path = lang + '/models/' + model["id"] + '.html'
             row_years = ' '.join(str(year) for year in self.model_years(model))
             visibility = '' if selected_model(model) else ' hidden'
-            body += '<tr data-model-id="' + e(model['id']) + '" data-years="' + e(row_years) + '" data-unknown-year="' + str(self.has_unknown_year(model)).lower() + '"' + visibility + ' data-search="' + e(' '.join([model["name"], model["id"], *model["aliases"]])) + '" data-family="' + e(model["family"]) + '" data-manuals="' + manual_presence + '" data-drivers="' + driver_presence + '"><th scope="row">' + self.link(current, model_path, model["name"]) + ('<span class="alias">' + e(aliases) + '</span>' if aliases else '') + '</th><td><span class="family-code">' + e(model["family"].upper()) + '</span><span class="alias">' + e(t["era_" + model["era"]]) + '</span></td>'
+            machine_types = [code for group in model.get('machine_types', []) for code in group['codes']]
+            body += ('<tr role="row" data-model-id="' + e(model['id']) + '" data-years="' + e(row_years) + '" data-unknown-year="' + str(self.has_unknown_year(model)).lower() + '"' + visibility
+                     + ' data-model-name="' + e(model['name']) + '" data-model-aliases="' + e(json.dumps(model['aliases'], ensure_ascii=False)) + '" data-machine-types="' + e(' '.join(machine_types))
+                     + '" data-search="' + e(' '.join([model['name'], *model['aliases']])) + '" data-family="' + e(model['family']) + '" data-manuals="' + manual_presence
+                     + '" data-drivers="' + driver_presence + '"><th scope="row" role="rowheader">' + self.link(current, model_path, model['name'])
+                     + ('<span class="alias">' + e(aliases) + '</span>' if aliases else '')
+                     + ('<span class="model-type-codes" hidden>' + e(t['machine_types']) + ': ' + e(', '.join(machine_types)) + '</span>' if machine_types else '')
+                     + '</th><td role="cell" class="catalogue-family"><span class="family-code">' + e(model['family'].upper()) + '</span><span class="alias">' + e(t['era_' + model['era']]) + '</span></td>')
             for ids, label_key in ((model["document_ids"], "manuals"), (model["driver_ids"], "drivers")):
                 section = label_key
                 if label_key == "drivers" and ids and all(self.drivers[key]["risk"] == "firmware" for key in ids):
                     section = "firmware"
-                body += '<td>' + (self.link(current, model_path + '#' + section, str(len(ids))) if ids else '0') + '</td>'
+                caption = t['manual_availability' if label_key == 'manuals' else 'firmware' if section == 'firmware' else 'driver_availability']
+                body += '<td role="cell" class="catalogue-support" data-label="' + e(caption) + '">' + (
+                    self.link(current, model_path + '#' + section, str(len(ids)), **{'aria-label': caption + ': ' + str(len(ids))}) if ids else '0') + '</td>'
             body += '</tr>'
         body += '</tbody></table></div><p id="empty-results" class="notice" aria-live="polite"' + (' hidden' if selected_count else '') + '>' + e(t["empty_results"]) + '</p></section>'
         kind = 'all' if selection == 'all' else 'year' if selection is not None else 'home'
@@ -456,6 +473,7 @@ class Renderer:
         items = [(t["aliases"], ' / '.join(model["aliases"]) or t["not_recorded"]), (t["era"], t["era_" + model["era"]])]
         body = '<section class="model-hero"><p class="eyebrow">' + e(t["family"]) + ' ' + e(model["family"].upper()) + '</p><h1>' + e(model["name"]) + '</h1><p>' + e(t["source_listing"]) + '</p>' + self.metadata(items) + self.thinkwiki(lang, model) + self.correction(lang, model) + '</section>'
         body += self.resource_shortcuts(lang, model)
+        body += self.machine_type_references(lang, model)
         introductions = model.get('introduced', [])
         if introductions:
             dates = ' <span aria-hidden="true">·</span> '.join(self.remote(row['url'], str(row['year']) + ' · ' + ', '.join(row['variants'])) for row in introductions)

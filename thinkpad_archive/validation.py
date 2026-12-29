@@ -16,6 +16,7 @@ LOCALE_KEYS = frozenset("social_home_description social_model_description social
 LOCALE_KEYS |= frozenset('correction_label correction_title correction_issue_title correction_problem correction_proposed correction_sources correction_source_hint correction_variant_hint correction_privacy_hint'.split())
 LOCALE_KEYS |= frozenset('offline_menu offline_version offline_download offline_note offline_checksum offline_copy offline_copied offline_copy_failed'.split())
 LOCALE_KEYS |= frozenset('resources_heading resource_repair resource_specs resource_support resource_documents resource_archive resource_archive_pdf resource_missing_date resource_original resource_no_repair resource_no_specs resource_no_support resource_search_support resource_support_software resource_legacy_software resource_no_alternative resource_view_repair resource_view_specs resource_open_pdf'.split())
+LOCALE_KEYS |= frozenset('catalogue_filters machine_types'.split())
 MAX_INPUT = 16 * 1024 * 1024
 
 
@@ -174,6 +175,24 @@ def load_resources(path, models, documents):
     return {'official_support': support, 'unavailable': unavailable, 'alternatives': bindings}
 
 
+def validate_machine_types(groups):
+    """Only public four-character machine types with explicit source bindings."""
+    require(type(groups) is list and bool(groups), "Expected machine type source groups")
+    seen = set()
+    for group in groups:
+        if not isinstance(group, dict):
+            raise ValueError('Invalid machine type source group')
+        fields(group, 'codes url')
+        url(group['url'])
+        codes = group['codes']
+        require(type(codes) is list and bool(codes), "Expected machine type codes")
+        for code in codes:
+            require(type(code) is str and re.fullmatch(r'[0-9]{2}[A-Z0-9]{2}', code) is not None,
+                    "Invalid machine type code")
+            require(code not in seen, "Repeated machine type code on model")
+            seen.add(code)
+
+
 def load_catalogue(directory):
     directory = Path(directory)
     data = {name: load_json(directory / (name + ".json")) for name in ("models", "documents", "utilities", "drivers")}
@@ -224,7 +243,10 @@ def load_catalogue(directory):
     source_ids, doc_ids, driver_ids = ({item["id"] for item in rows} for rows in (sources, docs, drivers))
     for model in models:
         model_fields = "id name aliases family era sources matrix_url document_ids driver_ids"
-        fields(model, model_fields + (" thinkwiki" if type(model) is dict and "thinkwiki" in model else "") + (" introduced" if type(model) is dict and "introduced" in model else "") + (" introduced_unknown" if type(model) is dict and "introduced_unknown" in model else ""))
+        optional = ('thinkwiki', 'introduced', 'introduced_unknown', 'machine_types')
+        fields(model, model_fields + ''.join(' ' + key for key in optional if type(model) is dict and key in model))
+        if 'machine_types' in model:
+            validate_machine_types(model['machine_types'])
         if "introduced_unknown" in model:
             string_list(model["introduced_unknown"])
         if "introduced" in model:

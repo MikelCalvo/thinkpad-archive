@@ -316,6 +316,7 @@ class ModelDesignRenderer(Renderer):
         body += self.resource_shortcuts(lang, model)
         body += '<section id="overview" class="model-overview" aria-label="' + e(w['overview']) + '">'
         body += self.header_facts(lang, model, profile, sample)
+        body += self.machine_type_references(lang, model)
         body += '<div class="model-story"><h2 class="visually-hidden">' + e(w['overview']) + '</h2><p class="model-lead">' + e(self.local(sample['story'],lang) if sample and sample['story'] else w['story_pending_text']) + '</p></div>'
         if sample and sample['era_story']:
             body += '<details class="era-story"><summary>' + e(w['era_pending']) + '</summary><p>' + e(self.local(sample['era_story'],lang)) + '</p></details>'

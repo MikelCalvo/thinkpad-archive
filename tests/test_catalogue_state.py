@@ -46,10 +46,11 @@ function boot(options = {}) {
     ['later','ThinkPad X230 Tablet X230t','x','with','without','2012 2013',true],
     ['unknown','ThinkPad 700CS','700','without','without','',false]
   ];
-  const rows = records.map(([id,text,family,drivers,manuals,years,unknown])=>({hidden:false,
+  const rows = records.map(([id,text,family,drivers,manuals,years,unknown,name,aliases,types])=>({hidden:false,
     getAttribute:k=>({'data-model-id':id,'data-search':text,'data-family':family,'data-drivers':drivers,
-      'data-manuals':manuals,'data-years':years,'data-unknown-year':String(unknown)})[k]}));
-  controls['model-rows'] = {getElementsByTagName:()=>rows};
+      'data-manuals':manuals,'data-years':years,'data-unknown-year':String(unknown),
+      'data-model-name':name,'data-model-aliases':aliases && JSON.stringify(aliases),'data-machine-types':types})[k]}));
+  controls['model-rows'] = {getElementsByTagName:()=>rows, appendChild(row){rows.splice(rows.indexOf(row),1);rows.push(row);}};
   const rail = {scrollLeft:0,clientLeft:0,clientWidth:100,scrollWidth:1000,
     getBoundingClientRect:()=>({left:0}),scrollTo(o){this.scrollLeft=o.left;centers.push(o);}};
   const links = ['all','1992','2000','2012','2013'].map((year,i)=>{
@@ -103,6 +104,44 @@ class CatalogueState(unittest.TestCase):
                                  str(ROOT / 'assets/search.js')], capture_output=True,
                                 text=True, timeout=10)
         self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_exact_name_and_alias_rank_above_partial_matches_and_reset_restores_order(self):
+        self.run_js(r'''
+const rows = [
+ ['tablet','ThinkPad X230 Tablet x230-tablet X230t','x','with','with','2012',false,'ThinkPad X230 Tablet',['X230t'],'3435'],
+ ['base','ThinkPad X230 x230','x','with','with','2012',false,'ThinkPad X230',[],'2320'],
+ ['other','ThinkPad X230s x230s','x','with','without','2013',false,'ThinkPad X230s',[],'20AB'],
+];
+const a=boot({rows});
+a.input('x230');assert.deepEqual(a.visible(),['base','tablet','other']);
+a.input('ThinkPad X230');assert.deepEqual(a.visible(),['base','tablet','other']);
+a.input('X230T');assert.deepEqual(a.visible(),['tablet']);
+a.input('x 230');assert.deepEqual(a.visible(),['base','tablet','other']);
+a.input(''); assert.deepEqual(a.visible(),['tablet','base','other']);
+a.input('X230'); a.year('2012'); assert.deepEqual(a.visible(),['tablet','base']);
+''')
+
+    def test_machine_types_are_exact_sourced_and_compose_with_filters_and_history(self):
+        self.run_js(r'''
+const rows = [
+ ['decoy','ThinkPad 20L5 test note','t','without','with','2016',false,'ThinkPad 20L5 test note',[],''],
+ ['t480s','ThinkPad T480s','t','without','with','2018',false,'ThinkPad T480s',[],'20L7 20L8'],
+ ['t480','ThinkPad T480','t','without','with','2018',false,'ThinkPad T480',[],'20L5 20L6'],
+ ['x230','ThinkPad X230','x','with','with','2012',false,'ThinkPad X230',[],'2320'],
+ ['x230i','ThinkPad X230i','x','without','with','2012',false,'ThinkPad X230i',[],'2320'],
+];
+const a=boot({rows});
+a.input(' 20l5 ');assert.deepEqual(a.visible(),['t480']);
+a.filter('manual','without');assert.deepEqual(a.visible(),[]);a.back();
+assert.deepEqual(a.visible(),['t480']);assert.equal(a.params().get('q'),' 20l5 ');
+a.input('20l5-001');assert.deepEqual(a.visible(),['t480']);
+a.input('20L5001JTW');assert.deepEqual(a.visible(),['t480']);
+a.input('T480 20L6');assert.deepEqual(a.visible(),['t480']);
+a.input('20L');assert.deepEqual(a.visible(),['decoy']);
+a.input('2320');assert.deepEqual(a.visible(),['x230','x230i']);a.flush();
+assert.deepEqual(boot({rows,url:a.location.href}).visible(),['x230','x230i']);
+a.input('ZZZ99999');assert.deepEqual(a.visible(),[]);
+''')
 
     def test_initial_valid_filters_and_reload(self):
         self.run_js(r'''

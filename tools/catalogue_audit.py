@@ -21,7 +21,7 @@ if str(SOURCE_ROOT) not in sys.path:
     sys.path.insert(0, str(SOURCE_ROOT))
 
 from thinkpad_archive.profiles import load_profiles
-from thinkpad_archive.validation import load_resources
+from thinkpad_archive.validation import load_resources, validate_machine_types
 
 ID = re.compile(r"[a-z0-9][a-z0-9-]*\Z")
 MATRIX = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]*\Z")
@@ -196,8 +196,10 @@ def _rows(data, key, fields):
     for row in rows:
         optional = ""
         if key == "models" and isinstance(row, dict):
-            optional = ''.join(' ' + field for field in ('thinkwiki', 'introduced', 'introduced_unknown') if field in row)
+            optional = ''.join(' ' + field for field in ('thinkwiki', 'introduced', 'introduced_unknown', 'machine_types') if field in row)
         _fields(row, fields + optional)
+        if key == 'models' and 'machine_types' in row:
+            validate_machine_types(row['machine_types'])
         if key == "models" and isinstance(row, dict) and "introduced_unknown" in row:
             variants = row["introduced_unknown"]
             if not isinstance(variants, list):
