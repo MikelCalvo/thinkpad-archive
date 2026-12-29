@@ -1,4 +1,6 @@
 """Source-backed model dossiers used by the public catalogue builder."""
+from urllib.parse import urlsplit
+
 from .render import Renderer, e
 from .design_samples import SAMPLES
 from .profiles import format_date
@@ -217,11 +219,12 @@ class ModelDesignRenderer(Renderer):
     def local(value, lang):
         return value.get(lang, value['en'])
 
-    def compact_document(self, lang, doc):
+    def compact_document(self, lang, doc, model=None):
         t, words = self.locales[lang], self.words(lang)
         title = doc['title']
-        service = 'maintenance' in title.lower()
-        specification = 'reference' in title.lower() or 'specifications' in title.lower()
+        kind_key = self.document_kind(doc)
+        service = kind_key == 'repair'
+        specification = kind_key == 'specs'
         kind = words['service'] if service else words['specification'] if specification else words['document']
         display = title
         for prefix in ('ThinkPad ', 'IBM Personal Systems Reference: ', 'IBM Mobile Systems '):
@@ -232,11 +235,14 @@ class ModelDesignRenderer(Renderer):
         details = self.metadata([(words['source'], t[doc['source_kind']]), (t['model_hint'], doc['model_hint'] or t['not_recorded']),
                                  (words['size'], self.file_size(doc['bytes']) if doc['bytes'] else t['not_recorded'])])
         details += '<p class="reference-hash"><span>' + e(words['digest']) + '</span><code>' + e(doc['sha256'] or t['not_recorded']) + '</code></p>'
+        is_pdf = urlsplit(doc['url']).path.lower().endswith('.pdf')
+        action = self.document_action(lang, model, doc, words['open_manual'] if is_pdf else t['reference'], action_class='document-action')
+        heading = 'h4' if model else 'h3'
         return ('<article class="manual-card"><div class="manual-icon">' + symbol + '</div><div class="manual-body">'
-                + '<div class="card-tags">' + badge(kind, 'red' if service else '') + badge('PDF') + '</div><h3>' + e(display) + '</h3>'
+                + '<div class="card-tags">' + badge(kind, 'red' if service else '') + (badge('PDF') if is_pdf else '')
+                + '</div><' + heading + '>' + e(display) + '</' + heading + '>'
                 + '<p class="manual-origin">' + e(t[doc['source_kind']]) + (' · ' + e(self.file_size(doc['bytes'])) if doc['bytes'] else '') + '</p>'
-                + '<a class="document-action" href="' + e(doc['url']) + '" target="_blank" rel="noopener noreferrer">' + e(words['open_manual']) + ' <span aria-hidden="true">↗</span></a>'
-                + '<details class="reference-details"><summary>' + e(words['reference_details']) + '</summary>' + details + '</details></div></article>')
+                + action + '<details class="reference-details"><summary>' + e(words['reference_details']) + '</summary>' + details + '</details></div></article>')
 
     @staticmethod
     def file_size(size):
@@ -307,6 +313,7 @@ class ModelDesignRenderer(Renderer):
             title = e(name)
         body = '<div class="model-design">'
         body += '<header class="dossier-hero"><h1>' + title + '</h1></header>'
+        body += self.resource_shortcuts(lang, model)
         body += '<section id="overview" class="model-overview" aria-label="' + e(w['overview']) + '">'
         body += self.header_facts(lang, model, profile, sample)
         body += '<div class="model-story"><h2 class="visually-hidden">' + e(w['overview']) + '</h2><p class="model-lead">' + e(self.local(sample['story'],lang) if sample and sample['story'] else w['story_pending_text']) + '</p></div>'
@@ -315,11 +322,13 @@ class ModelDesignRenderer(Renderer):
         if sample and not profile:
             body += '<p class="context-reference">' + self.remote(sample['reference'],sample['reference_title']+' ↗') + '</p>'
         body += self.correction(lang, model) + '</section>' + self.specifications(lang, profile, sample)
-        body += '<section id="manuals" class="dossier-section"><div class="section-heading"><h2>'+e(w['manuals'])+'</h2><span>'+str(len(model['document_ids']))+' '+e(w['documents'])+'</span></div>'
-        body += ('<div class="manual-cards">'+''.join(self.compact_document(lang,self.docs[key]) for key in model['document_ids'])+'</div>') if model['document_ids'] else '<p class="design-empty">'+e(w['no_manuals'])+'</p>'
+        body += '<section id="manuals" class="dossier-section"><div class="section-heading"><h2>'+e(t['resource_documents'] if self.resources is not None else w['manuals'])+'</h2><span>'+str(len(model['document_ids']))+' '+e(w['documents'])+'</span></div>'
+        body += self.render_model_documents(current, lang, model, lambda doc, entry: self.compact_document(lang, doc, entry),
+                                            'manual-cards', '<p class="design-empty">' + e(w['no_manuals']) + '</p>')
         body += '</section><section id="drivers" class="dossier-section"><div class="section-heading"><h2>'+e(w['drivers'])+'</h2><span>'+str(len(software))+' '+e(w['packages'])+'</span></div>'
         body += self.package_controls(lang, software)
         body += self.driver_categories(current,lang,software,'drivers') if software else '<p class="design-empty">'+e(w['no_packages'])+'</p>'
+        body += self.software_fallback(lang, model, bool(software))
         body += '</section><section id="firmware" class="dossier-section"><div class="section-heading"><h2>'+e(w['firmware'])+'</h2><span>'+str(len(firmware))+' '+e(w['packages'])+'</span></div>'
         if firmware:
             body += '<aside class="firmware-warning"><h3>'+e(t['firmware_warning'])+'</h3><p>'+e(t['firmware_warning_text'])+'</p></aside>'+self.driver_categories(current,lang,firmware,'firmware')

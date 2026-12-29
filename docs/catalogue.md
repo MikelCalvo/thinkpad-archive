@@ -1,6 +1,6 @@
 # Catalogue schema and evidence
 
-The four core catalogue data files use `schema_version: 2`. The optional `profiles.json` sidecar uses its own `schema_version: 1`. Metadata is independent of the interface language. Model IDs are stable lowercase identifiers; source names, document cover titles and operating-system names retain their factual source designation.
+The four core catalogue data files use `schema_version: 2`. The optional `profiles.json` and `resources.json` sidecars each use `schema_version: 1`. Metadata is independent of the interface language. Model IDs are stable lowercase identifiers; source names, document cover titles and operating-system names retain their factual source designation.
 
 ## Models
 
@@ -41,6 +41,8 @@ All generated pages also include crawler-readable Open Graph and X/Twitter large
 ## Documents and utility references
 
 Document metadata contains a title, source URL, official/community classification, optional observed SHA-256 and size, and a factual model hint. A missing fingerprint means it has not been recorded; it is not an invitation to fabricate one. A hardware service manual and a product specification reference are different document types even when both mention a model.
+
+The model resource panel and document recovery rules are described in [Model resource recovery](resource-recovery.md). They preserve original links and show archival alternatives only for exact, reviewed matches.
 
 Utility references identify source instructions or README material, not executable content offered by the site. Project-authored explanations and warnings are localized in the interface rather than embedded in untranslated titles.
 

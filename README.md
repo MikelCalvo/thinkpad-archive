@@ -11,7 +11,7 @@ ThinkPad Archive is an independent community project. It is not affiliated with 
 Open [thinkpadarchive.com](https://thinkpadarchive.com/) and search the complete catalogue from **ALL**. Filter by family, manuals or software, or choose a documented year on the timeline. Each model page brings together:
 
 - Source-backed technical specifications, historical context and dated evidence where available.
-- Manuals, specification sheets and other document references.
+- Repair manuals, specification sheets and official support links when available. Known broken document links retain their source and show a verified historical alternative where available.
 - Searchable driver/software listings with source-advertised operating systems and versions.
 - Separate firmware listings and installation cautions.
 - Source citations and a link to propose a correction.
@@ -23,7 +23,7 @@ Search and filters run locally in your browser. Share a filtered catalogue URL o
 | Content | Records |
 | --- | ---: |
 | Documented model entries | 666 |
-| Manual and other document references | 489 |
+| Manual and other document references | 492 |
 | Driver/software metadata entries | 14,901 |
 | Utility references | 10 |
 

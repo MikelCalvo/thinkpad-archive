@@ -1,6 +1,7 @@
 """Strict public metadata and locale validation, with no network access."""
 from __future__ import annotations
 
+from datetime import date
 import ipaddress
 import json
 import os
@@ -14,6 +15,7 @@ LANG = re.compile(r"[a-z]{2,3}(?:-[a-z0-9]{2,8})*\Z", re.ASCII)
 LOCALE_KEYS = frozenset("social_home_description social_model_description social_sources_description social_year_title social_year_description social_unknown_title social_unknown_description social_image_alt social_locale language_name site_name catalogue sources skip language choose_language home_link browse_categories category_audio category_graphics category_network category_bluetooth category_chipset category_power category_input category_storage category_optical category_usb category_security category_camera category_expansion category_updates category_utilities category_recovery category_diagnostics category_bios category_other package_search package_search_hint package_os package_os_all package_os_unknown package_filter_note package_filter_count package_filter_empty scope_heading model_count driver_count manual_count browse_heading search search_hint family all_families all_entries driver_availability manual_availability with_drivers without_drivers with_manuals without_manuals model aliases era source_listing source_unavailable matching reset empty_results manuals no_manuals official community remote metadata_only document_note digest bytes not_recorded model_hint utilities utilities_note diagnostic_description reference_description sources_intro safety_heading safety_text source_kind matrix back_catalogue footer created_by legacy_note era_early era_classic era_lenovo era_modern era_unknown drivers no_drivers firmware no_firmware firmware_warning firmware_warning_text category version operating_systems released download readme reference source_url evidence manufacturer_listing readme_model_list availability_note driver_note missing_download missing_readme no_package_links source_digest thinkwiki_search thinkwiki_missing theme_light theme_dark github_repository timeline choose_year unknown_year all_years introduced_in reference_library sources_primary sources_docs_text sources_specs_text sources_wiki_text sources_manual_link sources_software_link sources_psref_link sources_books_link sources_wiki_link sources_evidence_heading sources_listing sources_listing_text sources_readme sources_readme_text sources_compatibility sources_compatibility_text sources_firmware_text sources_reference_heading sources_reference_intro sources_official_heading sources_community_heading sources_method_heading sources_method_dates sources_method_files sources_method_operations documented_years evidence_commercial_listing evidence_regional_availability evidence_regional_sku_launch".split())
 LOCALE_KEYS |= frozenset('correction_label correction_title correction_issue_title correction_problem correction_proposed correction_sources correction_source_hint correction_variant_hint correction_privacy_hint'.split())
 LOCALE_KEYS |= frozenset('offline_menu offline_version offline_download offline_note offline_checksum offline_copy offline_copied offline_copy_failed'.split())
+LOCALE_KEYS |= frozenset('resources_heading resource_repair resource_specs resource_support resource_documents resource_archive resource_archive_pdf resource_missing_date resource_original resource_no_repair resource_no_specs resource_no_support resource_search_support resource_support_software resource_legacy_software resource_no_alternative resource_view_repair resource_view_specs resource_open_pdf'.split())
 MAX_INPUT = 16 * 1024 * 1024
 
 
@@ -126,6 +128,52 @@ def localized_text(value):
         text(body)
 
 
+def load_resources(path, models, documents):
+    """Optional display-only evidence, bound to existing catalogue identities."""
+    if not (path.exists() or path.is_symlink()):
+        return None
+    resources = load_json(path)
+    fields(resources, "schema_version official_support unavailable alternatives")
+    require(type(resources['schema_version']) is int and resources['schema_version'] == 1,
+            "Unsupported resource schema version")
+    support, unavailable, alternatives = (resources[key] for key in ('official_support', 'unavailable', 'alternatives'))
+    require(type(support) is dict and type(unavailable) is dict and type(alternatives) is list,
+            "Invalid resource collections")
+    by_model = {model['id']: model for model in models}
+    by_document = {doc['id']: doc for doc in documents}
+    resource_urls = ({doc['url'] for doc in documents}
+                     | {m['matrix_url'] for m in models if m['matrix_url']})
+    for key, value in support.items():
+        require(key in by_model, "Unknown support model")
+        parts = urlsplit(url(value))
+        require(parts.netloc == 'pcsupport.lenovo.com' and not parts.query and not parts.fragment
+                and re.fullmatch(r'/[a-z]{2}/[a-z]{2}/products/laptops-and-netbooks/'
+                                 r'[a-z0-9-]+/[a-z0-9-]+/downloads/driver-list', parts.path),
+                "Expected an exact Lenovo product driver page")
+    for value, checked_on in unavailable.items():
+        require(value in resource_urls, "Unavailable URL is not catalogued")
+        if not isinstance(checked_on, str) or not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}', checked_on):
+            raise ValueError("Invalid resource check date")
+        date.fromisoformat(checked_on)
+    bindings = {}
+    for row in alternatives:
+        if not isinstance(row, dict):
+            raise ValueError("Invalid document alternative")
+        fields(row, 'model_id document_id url title')
+        model_id, document_id = identifier(row['model_id']), identifier(row['document_id'])
+        key = (model_id, document_id)
+        require(model_id in by_model and document_id in by_model[model_id]['document_ids'],
+                "Alternative must match an associated document and model")
+        require(key not in bindings, "Repeated document alternative")
+        original = by_document[document_id]['url']
+        alternative_url = url(row['url'])
+        require(original in unavailable and alternative_url not in unavailable and alternative_url != original
+                and urlsplit(alternative_url).path.lower().endswith('.pdf'), "Invalid archival alternative")
+        text(row['title'])
+        bindings[key] = row
+    return {'official_support': support, 'unavailable': unavailable, 'alternatives': bindings}
+
+
 def load_catalogue(directory):
     directory = Path(directory)
     data = {name: load_json(directory / (name + ".json")) for name in ("models", "documents", "utilities", "drivers")}
@@ -220,7 +268,9 @@ def load_catalogue(directory):
             url(model["matrix_url"])
     for items in (sources, models, docs, utilities, drivers):
         unique(items)
-    return {"models": models, "documents": docs, "utilities": utilities, "drivers": drivers, "sources": sources, "scope": data["models"]["scope"]}
+    return {"models": models, "documents": docs, "utilities": utilities, "drivers": drivers,
+            "sources": sources, "scope": data["models"]["scope"],
+            "resources": load_resources(directory / 'resources.json', models, docs)}
 
 
 def load_locales(directory):

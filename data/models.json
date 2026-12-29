@@ -12332,7 +12332,8 @@
       ],
       "matrix_url": null,
       "document_ids": [
-        "spec-t14-gen5-amd"
+        "spec-t14-gen5-amd",
+        "manual-t14g5-t16g3-p14sg5-hmm"
       ],
       "driver_ids": [],
       "thinkwiki": [],
@@ -27052,7 +27053,8 @@
       ],
       "matrix_url": null,
       "document_ids": [
-        "document-2a08023c527c4483"
+        "document-2a08023c527c4483",
+        "manual-t480-hmm"
       ],
       "driver_ids": [],
       "thinkwiki": [
@@ -27083,7 +27085,8 @@
       ],
       "matrix_url": null,
       "document_ids": [
-        "document-4586f7054e92c759"
+        "document-4586f7054e92c759",
+        "manual-t480s-hmm"
       ],
       "driver_ids": [],
       "thinkwiki": [
@@ -31325,7 +31328,8 @@
       ],
       "matrix_url": null,
       "document_ids": [
-        "document-9c6f9582d141e79f"
+        "document-9c6f9582d141e79f",
+        "manual-t14g5-t16g3-p14sg5-hmm"
       ],
       "driver_ids": [],
       "thinkwiki": [],
@@ -32250,7 +32254,8 @@
       ],
       "matrix_url": null,
       "document_ids": [
-        "document-94f4b4997aecc461"
+        "document-94f4b4997aecc461",
+        "manual-t14g5-t16g3-p14sg5-hmm"
       ],
       "driver_ids": [],
       "thinkwiki": [],
@@ -33025,7 +33030,8 @@
       ],
       "matrix_url": null,
       "document_ids": [
-        "document-28af96ebf8943186"
+        "document-28af96ebf8943186",
+        "manual-t14g5-t16g3-p14sg5-hmm"
       ],
       "driver_ids": [],
       "thinkwiki": [],

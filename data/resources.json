@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "official_support": {
+    "t480": "https://pcsupport.lenovo.com/gb/en/products/laptops-and-netbooks/thinkpad-t-series-laptops/thinkpad-t480-type-20l5-20l6/downloads/driver-list",
+    "t480s": "https://pcsupport.lenovo.com/sg/en/products/laptops-and-netbooks/thinkpad-t-series-laptops/thinkpad-t480s-type-20l7-20l8/downloads/driver-list",
+    "t14-gen-5-intel": "https://pcsupport.lenovo.com/us/en/products/laptops-and-netbooks/thinkpad-t-series-laptops/thinkpad-t14-gen-5-type-21ml-21mm/downloads/driver-list",
+    "x230": "https://pcsupport.lenovo.com/us/en/products/laptops-and-netbooks/thinkpad-x-series-laptops/thinkpad-x230/downloads/driver-list"
+  },
+  "unavailable": {
+    "https://download.lenovo.com/lenovo/content/ddfm/SL500.html": "2026-10-29",
+    "https://download.lenovo.com/pccbbs/mobiles_pdf/02r2914.pdf": "2026-12-29",
+    "https://download.lenovo.com/pccbbs/mobiles_pdf/13n6183.pdf": "2026-10-29",
+    "https://download.lenovo.com/pccbbs/mobiles_pdf/23p0894.pdf": "2026-10-29",
+    "https://download.lenovo.com/pccbbs/mobiles_pdf/24p2911.pdf": "2026-10-29",
+    "https://download.lenovo.com/pccbbs/mobiles_pdf/24p2914.pdf": "2026-10-29",
+    "https://download.lenovo.com/pccbbs/mobiles_pdf/39t2462_01.pdf": "2026-10-29",
+    "https://download.lenovo.com/pccbbs/mobiles_pdf/39t9290.pdf": "2026-10-29",
+    "https://download.lenovo.com/pccbbs/mobiles_pdf/42t7844_04.pdf": "2026-10-29"
+  },
+  "alternatives": [
+    {
+      "model_id": "r32",
+      "document_id": "manual-02r2914",
+      "url": "https://ps-2.kev009.com/pccbbs/mobiles_pdf/02r2914.pdf",
+      "title": "IBM ThinkPad R32 Series HMM · ps-2.kev009.com"
+    },
+    {
+      "model_id": "r40",
+      "document_id": "manual-13n6183",
+      "url": "https://ps-2.kev009.com/pccbbs/mobiles_pdf/13n6183.pdf",
+      "title": "IBM ThinkPad R40 HMM · ps-2.kev009.com"
+    },
+    {
+      "model_id": "1200",
+      "document_id": "manual-23p0894",
+      "url": "https://ps-2.kev009.com/pccbbs/mobiles/23p0894.pdf",
+      "title": "IBM ThinkPad i Series 1200/1300 HMM · ps-2.kev009.com"
+    },
+    {
+      "model_id": "s30",
+      "document_id": "manual-24p2914",
+      "url": "https://ps-2.kev009.com/pccbbs/mobiles_pdf/24p2914.pdf",
+      "title": "IBM ThinkPad s30/s31 HMM · ps-2.kev009.com"
+    },
+    {
+      "model_id": "s31",
+      "document_id": "manual-24p2914",
+      "url": "https://ps-2.kev009.com/pccbbs/mobiles_pdf/24p2914.pdf",
+      "title": "IBM ThinkPad s30/s31 HMM · ps-2.kev009.com"
+    },
+    {
+      "model_id": "x41t",
+      "document_id": "manual-39t9290",
+      "url": "https://ps-2.kev009.com/pccbbs/mobiles_pdf/39t9290.pdf",
+      "title": "IBM ThinkPad X41 Tablet HMM · ps-2.kev009.com"
+    },
+    {
+      "model_id": "r50e",
+      "document_id": "manual-39t2462-01",
+      "url": "https://ps-2.kev009.com/pccbbs/mobiles_pdf/39t2462.pdf",
+      "title": "IBM HMM (2005) · ps-2.kev009.com"
+    },
+    {
+      "model_id": "r51e",
+      "document_id": "manual-39t2462-01",
+      "url": "https://ps-2.kev009.com/pccbbs/mobiles_pdf/39t2462.pdf",
+      "title": "IBM HMM (2005) · ps-2.kev009.com"
+    },
+    {
+      "model_id": "r52-1846",
+      "document_id": "manual-39t2462-01",
+      "url": "https://ps-2.kev009.com/pccbbs/mobiles_pdf/39t2462.pdf",
+      "title": "IBM HMM (2005) · ps-2.kev009.com"
+    },
+    {
+      "model_id": "t60",
+      "document_id": "manual-42t7844-04",
+      "url": "https://ps-2.kev009.com/pccbbs/mobiles_pdf/42t7844_01.pdf",
+      "title": "Lenovo HMM (2007) · ps-2.kev009.com"
+    },
+    {
+      "model_id": "t60p",
+      "document_id": "manual-42t7844-04",
+      "url": "https://ps-2.kev009.com/pccbbs/mobiles_pdf/42t7844_01.pdf",
+      "title": "Lenovo HMM (2007) · ps-2.kev009.com"
+    }
+  ]
+}

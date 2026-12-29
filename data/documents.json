@@ -4401,6 +4401,33 @@
       "sha256": "85ab29167ff45d8ed30fe2fe1df5b23b3db94d66d49f7e509829124f4836170a",
       "bytes": 28489,
       "model_hint": "X1 Yoga (1st Gen)"
+    },
+    {
+      "id": "manual-t480-hmm",
+      "title": "ThinkPad T480 Hardware Maintenance Manual",
+      "url": "https://download.lenovo.com/pccbbs/mobiles_pdf/t480_hmm_en.pdf",
+      "source_kind": "official",
+      "sha256": "4cbe2f62aeb5b8acbd5b904143024f6312650ef0f8b9cb7857aecd0ba5e277f6",
+      "bytes": 39600598,
+      "model_hint": "T480 (20L5, 20L6)"
+    },
+    {
+      "id": "manual-t480s-hmm",
+      "title": "ThinkPad T480s Hardware Maintenance Manual",
+      "url": "https://download.lenovo.com/pccbbs/mobiles_pdf/t480s-hmm_en.pdf",
+      "source_kind": "official",
+      "sha256": "f74810de68ffe5565bdf97ed9bdea91a50588b1b18907a3f1aaa6603c878909f",
+      "bytes": 46454085,
+      "model_hint": "T480s (20L7, 20L8)"
+    },
+    {
+      "id": "manual-t14g5-t16g3-p14sg5-hmm",
+      "title": "ThinkPad T14 Gen 5 / P14s Gen 5 AMD / T16 Gen 3 Hardware Maintenance Manual",
+      "url": "https://download.lenovo.com/pccbbs/mobiles_pdf/t14g5_t16g3_p14sg5_hmm_en.pdf",
+      "source_kind": "official",
+      "sha256": "7896185480954f8f4095d8c72d366b8d28ab225ed3f30aeddbfe42e615061419",
+      "bytes": 96647758,
+      "model_hint": "T14 Gen 5 (21ML, 21MM, 21MC, 21MD), P14s Gen 5 AMD (21ME, 21MF), T16 Gen 3 (21MN, 21MQ)"
     }
   ]
 }

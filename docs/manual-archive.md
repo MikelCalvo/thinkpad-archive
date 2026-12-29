@@ -4,7 +4,7 @@ This CLI archives PDF records from `data/documents.json` to a **private** S3
 prefix or a chosen **local filesystem directory**. It never reads `drivers.json`,
 downloads installers, publishes URLs,
 modifies catalogue provenance, deletes remote objects, or schedules work.
-The current catalogue contains 489 records: 488 PDF URLs and one reference
+The current catalogue contains 492 records: 491 PDF URLs and one reference
 record reported as `skipped_non_pdf`. A PDF's source availability does not imply
 redistribution permission; see [sources and rights](sources-and-rights.md).
 

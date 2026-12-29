@@ -62,7 +62,7 @@
 .card-tags{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.65rem}
 .design-tag{display:inline-flex;align-items:center;border:1px solid var(--line);color:var(--muted);border-radius:4px;padding:.16rem .42rem;font:.59rem/1.4 var(--mono)}
 .design-tag.red{color:var(--red);border-color:var(--red)}
-.manual-card h3{font-size:1rem;line-height:1.5;margin:0 0 .6rem;font-weight:600;overflow-wrap:anywhere}
+.manual-card :is(h3,h4){font-size:1rem;line-height:1.5;margin:0 0 .6rem;font-weight:600;overflow-wrap:anywhere}
 .manual-origin{font-size:.72rem;color:var(--muted);margin:0 0 1rem}
 .document-action{display:inline-flex;align-items:center;gap:1.4rem;text-decoration:none;color:var(--ink);font-size:.78rem;font-weight:700;min-height:36px}
 .document-action>span{color:var(--red);font-size:1.1rem}

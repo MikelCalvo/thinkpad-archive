@@ -4,7 +4,8 @@ from __future__ import annotations
 from html import escape
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import PurePosixPath
-from urllib.parse import quote, urlencode
+from urllib.parse import quote, urlencode, urlsplit
+import re
 import posixpath
 import json
 
@@ -68,6 +69,7 @@ class Renderer:
         self.docs = {row["id"]: row for row in data["documents"]}
         self.drivers = {row["id"]: row for row in data["drivers"]}
         self.sources = {row["id"]: row for row in data["sources"]}
+        self.resources = data.get('resources')
 
     @staticmethod
     def href(current, target):
@@ -184,10 +186,128 @@ class Renderer:
                 '<nav class="main-nav" aria-label="' + e(t["site_name"]) + '">' + home + ''.join(nav) + '</nav>' + tools + '</div></header>\n'
                 '<main id="main">' + body + '</main>\n<footer><p>' + e(t["footer"]) + '</p><p>' + e(t["created_by"]) + ' ' + self.remote('https://mikelcalvo.net/', 'Mikel Calvo') + stats_link + '</p></footer>\n</body>\n</html>\n')
 
-    def document(self, current, lang, doc):
+    @staticmethod
+    def document_kind(doc):
+        title = doc['title'].casefold()
+        parts = urlsplit(doc['url'])
+        filename = parts.path.rsplit('/', 1)[-1].lower()
+        if 'hardware maintenance manual' in title or re.search(r'\bhmm\b', title):
+            return 'repair'
+        if (doc['source_kind'] == 'official' and parts.hostname == 'download.lenovo.com'
+                and re.search(r'(?:^|[_-])hmm(?:[_-]|\.)', filename)):
+            return 'repair'
+        if ('product specifications' in title or 'personal systems reference' in title
+                or parts.hostname in ('psref.lenovo.com', 'psrefstuff.lenovo.com')):
+            return 'specs'
+        return 'other'
+
+    def official_software(self, lang, model):
+        """Use recorded support for this ID, never a reconstructed model route."""
+        if self.resources is None:
+            return '', ''
+        t = self.locales[lang]
+        support = self.resources['official_support'].get(model['id'])
+        if support:
+            return support, t['resource_support_software']
+        matrix = model['matrix_url']
+        if matrix and matrix not in self.resources['unavailable'] and urlsplit(matrix).netloc == 'download.lenovo.com':
+            return matrix, t['resource_legacy_software']
+        return '', ''
+
+    def document_recovery(self, model, doc):
+        if self.resources is None:
+            return None, None
+        return (self.resources['unavailable'].get(doc['url']),
+                self.resources['alternatives'].get((model['id'], doc['id'])))
+
+    def resource_shortcuts(self, lang, model):
+        if self.resources is None:
+            return ''
+        t = self.locales[lang]
+        groups = self.document_groups(model)
+        shortcuts = []
+        for kind, empty in (('repair', 'resource_no_repair'), ('specs', 'resource_no_specs')):
+            docs = groups[kind]
+            # Keep dead originals in Documentación, never make them primary actions.
+            links = []
+            for doc in docs:
+                observed, alternative = self.document_recovery(model, doc)
+                if alternative:
+                    links.append(self.remote(alternative['url'], t['resource_archive_pdf']))
+                elif not observed:
+                    label = t['resource_open_pdf'] if urlsplit(doc['url']).path.lower().endswith('.pdf') else t['reference']
+                    links.append(self.remote(doc['url'], label))
+            if len(docs) > 1:
+                action = '<a href="#model-' + kind + '">' + e(t['resource_view_' + kind]) + '</a>'
+            elif links:
+                action = links[0]
+            elif docs:
+                action = '<a href="#model-' + kind + '">' + e(t['resource_view_' + kind]) + '</a><p>' + e(t['resource_no_alternative']) + '</p>'
+            else:
+                action = '<p>' + e(t[empty]) + '</p>'
+            shortcuts.append((t['resource_' + kind], action))
+        support, label = self.official_software(lang, model)
+        search = self.remote(self.support_search_url(lang), t['resource_search_support'])
+        shortcuts.append((t['resource_support'], self.remote(support, label) if support else '<p>' + e(t['resource_no_support']) + '</p>' + search))
+        return ('<section id="model-resources" class="model-resources" aria-labelledby="model-resources-heading">'
+                '<h2 id="model-resources-heading">' + e(t['resources_heading']) + '</h2><dl>' + ''.join(
+                    '<div><dt>' + e(heading) + '</dt><dd>' + action + '</dd></div>' for heading, action in shortcuts
+                ) + '</dl></section>')
+
+    @staticmethod
+    def support_search_url(lang):
+        return 'https://pcsupport.lenovo.com/es/es' if lang == 'es' else 'https://support.lenovo.com/us/en/'
+
+    def software_fallback(self, lang, model, has_software):
+        if self.resources is None:
+            return ''
+        t = self.locales[lang]
+        support, label = self.official_software(lang, model)
+        if not support and has_software:
+            return ''
+        return '<p class="software-fallback">' + self.remote(support or self.support_search_url(lang), label or t['resource_search_support']) + '</p>'
+
+    def document_groups(self, model):
+        groups = {'repair': [], 'specs': [], 'other': []}
+        for key in model['document_ids']:
+            doc = self.docs[key]
+            groups[self.document_kind(doc)].append(doc)
+        return groups
+
+    def render_model_documents(self, current, lang, model, render, grid, empty):
+        if not model['document_ids']:
+            return empty
+        if self.resources is None:
+            return '<div class="' + grid + '">' + ''.join(render(self.docs[key], None) for key in model['document_ids']) + '</div>'
+        t = self.locales[lang]
+        return ''.join('<div id="model-' + kind + '" class="document-group"><h3>' + e(t[label]) + '</h3>'
+                       '<div class="' + grid + '">' + ''.join(render(doc, model) for doc in docs) + '</div></div>'
+                       for (kind, docs), label in zip(self.document_groups(model).items(),
+                                                      ('resource_repair', 'resource_specs', 'resource_documents')) if docs)
+
+    def document_action(self, lang, model, doc, label, *, action_class=''):
+        t = self.locales[lang]
+        checked, alternative = self.document_recovery(model, doc) if model else (None, None)
+        primary = ''
+        if not checked or alternative:
+            url = alternative['url'] if alternative else doc['url']
+            text = t['resource_archive_pdf'] if alternative else label
+            primary = ('<a class="' + e(action_class) + '" href="' + e(url)
+                       + '" target="_blank" rel="noopener noreferrer">' + e(text) + '</a>') if action_class else self.remote(url, text)
+        if not checked:
+            return primary
+        archive_title = '<p>' + e(alternative['title']) + '</p>' if alternative else ''
+        return ('<div class="document-recovery">' + primary + archive_title + '<p>' + e(t['resource_missing_date'])
+                + ' <time datetime="' + e(checked) + '">' + e(checked) + '</time>. '
+                + self.remote(doc['url'], t['resource_original']) + '</p>'
+                + ('' if alternative else '<p>' + e(t['resource_no_alternative']) + '</p>') + '</div>')
+
+    def document(self, current, lang, doc, model=None):
         t = self.locales[lang]
         items = [(t["source_kind"], t[doc["source_kind"]]), (t["model_hint"], doc["model_hint"] or t["not_recorded"]), (t["bytes"], doc["bytes"] if doc["bytes"] is not None else t["not_recorded"])]
-        return ('<article class="document"><h3>' + e(doc["title"]) + '</h3><p>' + self.remote(doc["url"], t["remote"]) + '</p><p class="small">' + e(t["metadata_only"]) + '</p>' + self.metadata(items) + '<dl class="metadata"><div class="digest"><dt>' + e(t["digest"]) + '</dt><dd><code>' + e(doc["sha256"] or t["not_recorded"]) + '</code></dd></div></dl></article>')
+        action = self.document_action(lang, model, doc, t["remote"])
+        heading = 'h4' if model else 'h3'
+        return ('<article class="document"><' + heading + '>' + e(doc["title"]) + '</' + heading + '><div>' + action + '</div><p class="small">' + e(t["metadata_only"]) + '</p>' + self.metadata(items) + '<dl class="metadata"><div class="digest"><dt>' + e(t["digest"]) + '</dt><dd><code>' + e(doc["sha256"] or t["not_recorded"]) + '</code></dd></div></dl></article>')
 
     @staticmethod
     def package_attributes(driver):
@@ -335,6 +455,7 @@ class Renderer:
         t = self.locales[lang]
         items = [(t["aliases"], ' / '.join(model["aliases"]) or t["not_recorded"]), (t["era"], t["era_" + model["era"]])]
         body = '<section class="model-hero"><p class="eyebrow">' + e(t["family"]) + ' ' + e(model["family"].upper()) + '</p><h1>' + e(model["name"]) + '</h1><p>' + e(t["source_listing"]) + '</p>' + self.metadata(items) + self.thinkwiki(lang, model) + self.correction(lang, model) + '</section>'
+        body += self.resource_shortcuts(lang, model)
         introductions = model.get('introduced', [])
         if introductions:
             dates = ' <span aria-hidden="true">·</span> '.join(self.remote(row['url'], str(row['year']) + ' · ' + ', '.join(row['variants'])) for row in introductions)
@@ -350,11 +471,12 @@ class Renderer:
         unknown_variants = model.get('introduced_unknown', [])
         if unknown_variants:
             body += '<p class="small">' + e(t['unknown_year']) + ': ' + e(', '.join(unknown_variants)) + '</p>'
-        body += '<section id="manuals"><h2>' + e(t["manuals"]) + '</h2><p>' + e(t["document_note"]) + '</p>'
-        if model["document_ids"]:
-            body += '<div class="document-grid">' + ''.join(self.document(current, lang, self.docs[doc]) for doc in model["document_ids"]) + '</div>'
-        else:
-            body += '<p>' + e(t["no_manuals"]) + '</p>'
+        body += '<section id="manuals"><h2>' + e(t["resource_documents"] if self.resources is not None else t["manuals"]) + '</h2>'
+        if self.resources is None:
+            body += '<p>' + e(t['document_note']) + '</p>'
+        body += self.render_model_documents(current, lang, model,
+                                           lambda doc, entry: self.document(current, lang, doc, entry),
+                                           'document-grid', '<p>' + e(t['no_manuals']) + '</p>')
         linked_drivers = [self.drivers[driver_id] for driver_id in model["driver_ids"]]
         software = [driver for driver in linked_drivers if driver["risk"] == "software"]
         firmware = [driver for driver in linked_drivers if driver["risk"] == "firmware"]
@@ -366,6 +488,7 @@ class Renderer:
             body += '<p>' + self.link(current, current + '#firmware', t["firmware"]) + '</p>'
         else:
             body += '<p>' + e(t["no_drivers"]) + '</p>'
+        body += self.software_fallback(lang, model, bool(software))
         body += '</section><section id="firmware"><h2>' + e(t["firmware"]) + '</h2>'
         if firmware:
             body += '<aside class="firmware-warning"><h3>' + e(t["firmware_warning"]) + '</h3><p>' + e(t["firmware_warning_text"]) + '</p></aside>'

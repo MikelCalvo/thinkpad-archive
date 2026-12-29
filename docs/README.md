@@ -6,6 +6,7 @@ Start with the [public catalogue](https://thinkpadarchive.com/) or the [project 
 
 - [Data quality and known gaps](data-quality.md): exact variants, dates and corrected source labels.
 - [External-link checks](link-checks.md): dated availability findings, blocked responses and what a check can establish.
+- [Model resource recovery](resource-recovery.md): repair manuals, specifications, official support and verified alternatives.
 - [Catalogue schema and evidence](catalogue.md): model, document, software and technical-profile records.
 - [Sources and rights](sources-and-rights.md): attribution, redistribution limits and trademarks.
 - [Statistics and privacy](statistics.md): the three separate metrics, public aggregates and optional collection.

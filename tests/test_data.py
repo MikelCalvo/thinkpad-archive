@@ -323,7 +323,7 @@ class LiveCatalogueTests(unittest.TestCase):
     def test_live_catalogue_schema_and_scope(self):
         counts = audit_module().audit_catalogue(ROOT)
         self.assertEqual(counts["models"], 666)
-        self.assertEqual(counts["documents"], 489)
+        self.assertEqual(counts["documents"], 492)
         self.assertEqual(counts["utilities"], 10)
         self.assertGreater(counts["driver_metadata_entries"], 1000)
         self.assertGreater(counts["models_with_driver_metadata"], 110)
@@ -337,7 +337,7 @@ class LiveCatalogueTests(unittest.TestCase):
     def test_exact_variant_associations_and_finite_counts(self):
         payloads = {name: json.loads((ROOT / "data" / (name + ".json")).read_text(encoding="utf-8")) for name in ("models", "documents", "utilities", "drivers")}
         self.assertEqual(len(payloads["models"]["models"]), 666)
-        self.assertEqual(len(payloads["documents"]["documents"]), 489)
+        self.assertEqual(len(payloads["documents"]["documents"]), 492)
         self.assertEqual(len(payloads["models"]["sources"]), 30)
         models = {row["name"]: row for row in payloads["models"]["models"]}
         self.assertEqual(len(models), len(payloads['models']['models']))
@@ -350,16 +350,16 @@ class LiveCatalogueTests(unittest.TestCase):
         self.assertNotIn("ThinkPad 800", models)
         documents = payloads["documents"]["documents"]
         self.assertEqual(len({row["url"] for row in documents}), len(documents))
-        self.assertEqual(sum(row["sha256"] is not None for row in documents), 447)
+        self.assertEqual(sum(row["sha256"] is not None for row in documents), 450)
         for utility in payloads["utilities"]["utilities"]:
             self.assertLess(len(utility["title"]), 100)
             self.assertNotIn("verbatim", utility["title"])
 
     def test_public_v2_metadata_only_and_localization_boundaries(self):
-        self.assertEqual({p.name for p in (ROOT / "data").iterdir()}, {"models.json", "documents.json", "utilities.json", "drivers.json", "profiles.json"})
+        self.assertEqual({p.name for p in (ROOT / "data").iterdir()}, {"models.json", "documents.json", "utilities.json", "drivers.json", "profiles.json", "resources.json"})
         data = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in (ROOT / "data").glob("*.json")}
         for name, payload in data.items():
-            self.assertEqual(payload["schema_version"], 1 if name == "profiles" else 2)
+            self.assertEqual(payload["schema_version"], 1 if name in {"profiles", "resources"} else 2)
         from thinkpad_archive.profiles import validate_profiles
         validate_profiles(data["profiles"], {m["id"] for m in data["models"]["models"]})
         self.assertEqual(set(data["models"]["scope"]), {"en", "es"})

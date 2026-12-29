@@ -30,13 +30,13 @@ class ModelDesign(unittest.TestCase):
     def test_context_precedes_manuals_and_software_without_repeated_metadata_copy(self):
         renderer = self.renderer()
         model = next(m for m in renderer.data['models'] if m['id'] == 't30')
-        for lang, manuals, drivers in [('en', 'Manuals', 'Drivers &amp; Software'), ('es', 'Manuales', 'Drivers y software')]:
+        for lang, documents, drivers in [('en', 'Documents', 'Drivers &amp; Software'), ('es', 'Documentación', 'Drivers y software')]:
             with self.subTest(lang=lang):
                 text = renderer.model(lang+'/models/t30.html', lang, model)
                 self.assertLess(text.index('<h1'), text.index('id="overview"'))
                 self.assertLess(text.index('id="overview"'), text.index('id="manuals"'))
                 self.assertLess(text.index('id="manuals"'), text.index('id="drivers"'))
-                self.assertIn('>'+manuals+'<', text)
+                self.assertIn('>'+documents+'<', text)
                 self.assertIn('>'+drivers+'<', text)
                 for key in ['source_listing', 'document_note', 'driver_note', 'metadata_only', 'availability_note']:
                     self.assertNotIn(renderer.locales[lang][key], text)
