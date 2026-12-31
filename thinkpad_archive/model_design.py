@@ -2,6 +2,7 @@
 from urllib.parse import urlsplit
 
 from .render import Renderer, e
+from .parts_page import model_parts
 from .design_samples import SAMPLES
 from .profiles import format_date
 
@@ -323,6 +324,7 @@ class ModelDesignRenderer(Renderer):
         if sample and not profile:
             body += '<p class="context-reference">' + self.remote(sample['reference'],sample['reference_title']+' ↗') + '</p>'
         body += self.correction(lang, model) + '</section>' + self.specifications(lang, profile, sample)
+        body += model_parts(self, current, lang, model, e)
         body += '<section id="manuals" class="dossier-section"><div class="section-heading"><h2>'+e(t['resource_documents'] if self.resources is not None else w['manuals'])+'</h2><span>'+str(len(model['document_ids']))+' '+e(w['documents'])+'</span></div>'
         body += self.render_model_documents(current, lang, model, lambda doc, entry: self.compact_document(lang, doc, entry),
                                             'manual-cards', '<p class="design-empty">' + e(w['no_manuals']) + '</p>')

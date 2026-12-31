@@ -17,6 +17,14 @@ LOCALE_KEYS |= frozenset('correction_label correction_title correction_issue_tit
 LOCALE_KEYS |= frozenset('offline_menu offline_version offline_download offline_note offline_checksum offline_copy offline_copied offline_copy_failed'.split())
 LOCALE_KEYS |= frozenset('resources_heading resource_repair resource_specs resource_support resource_documents resource_archive resource_archive_pdf resource_missing_date resource_original resource_no_repair resource_no_specs resource_no_support resource_search_support resource_support_software resource_legacy_software resource_no_alternative resource_view_repair resource_view_specs resource_open_pdf'.split())
 LOCALE_KEYS |= frozenset('catalogue_filters machine_types'.split())
+LOCALE_KEYS |= frozenset(('parts parts_intro parts_search parts_example parts_all_models parts_all_categories '
+                          'parts_coverage parts_coverage_pdf parts_coverage_html parts_coverage_snapshot parts_coverage_firmware parts_coverage_certification parts_coverage_specimen parts_coverage_option parts_coverage_accessory parts_coverage_adapter_only parts_coverage_missing parts_coverage_view_missing parts_caveat parts_no_script parts_results parts_count parts_count_partial parts_more parts_clear parts_empty parts_filter_category '
+                          'parts_pdf_page parts_source_html parts_source_snapshot parts_source_firmware parts_source_certification parts_source_specimen parts_source_option parts_source_accessory parts_list_types parts_model_external_only parts_model_empty parts_model_link parts_model_note '
+                          'part_open part_back part_details part_models part_no_replacements part_replacement_out part_replacement_in part_replacement_scope '
+                          'part_equivalent_out part_equivalent_in part_kit_out part_kit_in part_scope_source '
+                          'parts_cat_adapter parts_cat_battery parts_cat_board parts_cat_cable parts_cat_camera '
+                          'parts_cat_chassis parts_cat_cpu parts_cat_display parts_cat_fan parts_cat_input parts_cat_keyboard '
+                          'parts_cat_memory parts_cat_networking parts_cat_recovery parts_cat_storage parts_cat_other').split())
 MAX_INPUT = 16 * 1024 * 1024
 
 
@@ -290,7 +298,9 @@ def load_catalogue(directory):
             url(model["matrix_url"])
     for items in (sources, models, docs, utilities, drivers):
         unique(items)
+    from .parts import load_parts
     return {"models": models, "documents": docs, "utilities": utilities, "drivers": drivers,
+            "parts": load_parts(directory / "parts.json", models),
             "sources": sources, "scope": data["models"]["scope"],
             "resources": load_resources(directory / 'resources.json', models, docs)}
 

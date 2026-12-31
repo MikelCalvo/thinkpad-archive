@@ -16,7 +16,7 @@ def structured_page(current, lang, title, kind, selection, translations):
     heading, _, canonical = page_metadata(current, lang, title, kind, selection, translations)
     website = {'@type': 'WebSite', '@id': SITE_ORIGIN + '/#website',
                'name': translations['site_name'], 'url': SITE_ORIGIN + '/'}
-    page = {'@type': 'CollectionPage' if kind in ('home', 'all', 'year') else 'WebPage',
+    page = {'@type': 'CollectionPage' if kind in ('home', 'all', 'year', 'parts') else 'WebPage',
             '@id': canonical + '#webpage', 'url': canonical, 'name': heading,
             'inLanguage': lang, 'isPartOf': {'@id': website['@id']}}
     if kind == 'model':
@@ -35,6 +35,9 @@ def crawler_files(data, locales):
     routes = set()
     for code in locales:
         routes.update(SITE_ORIGIN + '/' + code + '/' + suffix for suffix in ('', 'sources.html'))
+        if data.get('parts'):
+            routes.add(SITE_ORIGIN + '/' + code + '/parts.html')
+            routes.update(SITE_ORIGIN + '/' + code + '/' + group for group in data['parts']['groups'])
         routes.update(SITE_ORIGIN + '/' + code + '/models/' + model['id'] + '.html' for model in data['models'])
         routes.update(SITE_ORIGIN + '/' + code + '/years/' + str(year) + '.html' for year in years)
     namespace = 'http://www.sitemaps.org/schemas/sitemap/0.9'

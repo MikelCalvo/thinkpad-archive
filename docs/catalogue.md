@@ -1,6 +1,6 @@
 # Catalogue schema and evidence
 
-The four core catalogue data files use `schema_version: 2`. The optional `profiles.json` and `resources.json` sidecars each use `schema_version: 1`. Metadata is independent of the interface language. Model IDs are stable lowercase identifiers; source names, document cover titles and operating-system names retain their factual source designation.
+The four core catalogue data files use `schema_version: 2`. The optional `profiles.json`, `resources.json` and `parts.json` sidecars each use `schema_version: 1`. The [parts guide](parts-sources.md) documents the source scope and review of indexed piece references. Metadata is independent of the interface language. Model IDs are stable lowercase identifiers; source names, document cover titles and operating-system names retain their factual source designation.
 
 ## Models
 

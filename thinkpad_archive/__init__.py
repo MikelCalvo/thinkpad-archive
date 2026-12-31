@@ -60,6 +60,8 @@ def build_site(output, *, data_dir=None, locales_dir=None, default_language=None
         from .seo import crawler_files
         pages.update(crawler_files(data, locales))
         assets = {"assets/" + name: read_bytes(ROOT / "assets" / name) for name in ("style.css", "search.js", "ui.js", "theme.js", "language.js", "packages.js", "stats.css", "stats.js", "analytics.js")}
+        if data.get("parts"):
+            assets["assets/parts.js"] = read_bytes(ROOT / "assets/parts.js")
         assets["favicon.svg"] = read_bytes(ROOT / "assets/favicon.svg")
         for code in ('en', 'es'):
             assets['assets/social-' + code + '.png'] = read_bytes(ROOT / ('assets/social-' + code + '.png'))

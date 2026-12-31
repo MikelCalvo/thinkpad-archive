@@ -356,10 +356,10 @@ class LiveCatalogueTests(unittest.TestCase):
             self.assertNotIn("verbatim", utility["title"])
 
     def test_public_v2_metadata_only_and_localization_boundaries(self):
-        self.assertEqual({p.name for p in (ROOT / "data").iterdir()}, {"models.json", "documents.json", "utilities.json", "drivers.json", "profiles.json", "resources.json"})
+        self.assertEqual({p.name for p in (ROOT / "data").iterdir()}, {"models.json", "documents.json", "utilities.json", "drivers.json", "profiles.json", "resources.json", "parts.json"})
         data = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in (ROOT / "data").glob("*.json")}
         for name, payload in data.items():
-            self.assertEqual(payload["schema_version"], 1 if name in {"profiles", "resources"} else 2)
+            self.assertEqual(payload["schema_version"], 1 if name in {"profiles", "resources", "parts"} else 2)
         from thinkpad_archive.profiles import validate_profiles
         validate_profiles(data["profiles"], {m["id"] for m in data["models"]["models"]})
         self.assertEqual(set(data["models"]["scope"]), {"en", "es"})

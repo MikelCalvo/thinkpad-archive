@@ -10,6 +10,7 @@ import posixpath
 import json
 
 from .package_filters import operating_system_groups
+from .parts_page import model_parts, render_parts, render_part_group
 from .social import SITE_ORIGIN, page_metadata, sharing_head
 from .seo import canonical_url, structured_page
 
@@ -70,6 +71,7 @@ class Renderer:
         self.drivers = {row["id"]: row for row in data["drivers"]}
         self.sources = {row["id"]: row for row in data["sources"]}
         self.resources = data.get('resources')
+        self.parts = data.get('parts')
 
     @staticmethod
     def href(current, target):
@@ -135,12 +137,18 @@ class Renderer:
     def page(self, current, lang, title, body, kind="home", model_id=None, selection=None):
         t = self.locales[lang]
         nav = []
-        for key, filename in (("catalogue", "index.html"), ("sources", "sources.html")):
-            active = {"aria-current": "page"} if key == {"home": "catalogue", "year": "catalogue", "all": "catalogue", "sources": "sources"}.get(kind) else {}
+        items = [("catalogue", "index.html"), ("sources", "sources.html")]
+        if self.parts:
+            items.insert(1, ("parts", "parts.html"))
+        for key, filename in items:
+            active = {"aria-current": "page"} if key == ({"home": "catalogue", "year": "catalogue", "all": "catalogue", "part-detail": "parts"}.get(kind, kind)) else {}
             nav.append(self.link(current, lang + "/" + filename, t[key], **active))
         languages, alternates = [], []
+        filename = current.split('/', 1)[1] if kind == 'part-detail' else {
+            'sources': 'sources.html', 'stats': 'stats.html', 'parts': 'parts.html'}.get(kind, 'index.html')
         for code, translation in self.locales.items():
-            target = self.year_target(code, selection) if kind in ("year", "all") else code + ("/models/" + model_id + ".html" if model_id else "/" + ("sources.html" if kind == "sources" else "stats.html" if kind == "stats" else "index.html"))
+            target = self.year_target(code, selection) if kind in ('year', 'all') else (
+                code + '/models/' + model_id + '.html' if model_id else code + '/' + filename)
             year_attrs = {'data-year-url':self.href(current, code + '/years/__year__.html'), 'data-all-url':self.href(current, code + '/index.html')} if kind in ('home', 'year', 'all') else {}
             languages.append(self.link(current, target, translation["language_name"], hreflang=code, lang=code, **{'data-language-choice': code}, **year_attrs, **({"aria-current": "true"} if code == lang else {})))
             alternates.append('<link rel="alternate" hreflang="' + e(code) + '" href="' + e(canonical_url(target, code, kind)) + '" data-language-target="' + e(self.href(current, target)) + '">\n')
@@ -161,9 +169,11 @@ class Renderer:
                  '<a class="github-link icon-control" href="https://github.com/MikelCalvo/thinkpad-archive" target="_blank" rel="noopener noreferrer" aria-label="' + e(t["github_repository"]) + '" title="' + e(t["github_repository"]) + '">'
                  # Simple Icons GitHub path (CC0); attribution in sources-and-rights.md.
                  '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a></div>')
-        collect = self.stats_enabled and kind != 'stats'
+        collect = self.stats_enabled and kind not in ('stats', 'parts', 'part-detail')
         stats_link = (' <span aria-hidden="true">·</span> <a class="footer-stats" href="' + e(self.href(current, lang + '/stats.html')) + '" aria-label="' + e('Estadísticas públicas' if lang == 'es' else 'Public statistics') + '"><span aria-hidden="true">📊</span> Stats</a>')
         extras = (('<link rel="stylesheet" href="' + e(self.href(current, 'assets/stats.css')) + '">\n<script src="' + e(self.href(current, 'assets/stats.js')) + '" defer></script>\n') if kind == 'stats' else '')
+        if kind == 'parts':
+            extras += '<script src="' + e(self.href(current, 'assets/parts.js')) + '" defer></script>\n'
         if collect:
             extras += '<script src="' + e(self.href(current, 'assets/analytics.js')) + '" defer></script>\n'
         connect = ' connect-src &#39;self&#39;;' if collect or kind == 'stats' else ''
@@ -474,6 +484,7 @@ class Renderer:
         body = '<section class="model-hero"><p class="eyebrow">' + e(t["family"]) + ' ' + e(model["family"].upper()) + '</p><h1>' + e(model["name"]) + '</h1><p>' + e(t["source_listing"]) + '</p>' + self.metadata(items) + self.thinkwiki(lang, model) + self.correction(lang, model) + '</section>'
         body += self.resource_shortcuts(lang, model)
         body += self.machine_type_references(lang, model)
+        body += model_parts(self, current, lang, model, e)
         introductions = model.get('introduced', [])
         if introductions:
             dates = ' <span aria-hidden="true">·</span> '.join(self.remote(row['url'], str(row['year']) + ' · ' + ', '.join(row['variants'])) for row in introductions)
@@ -583,6 +594,12 @@ class Renderer:
             for filename, method in (("index.html", self.home), ("sources.html", self.source_page)):
                 current = lang + "/" + filename
                 result[current] = method(current, lang)
+            if self.parts:
+                current = lang + '/parts.html'
+                result[current] = render_parts(self, current, lang, e)
+                for group, codes in self.parts['groups'].items():
+                    current = lang + '/' + group
+                    result[current] = render_part_group(self, current, lang, codes, e)
             current = lang + '/catalogue.html'
             result[current] = self.home(current, lang, 'all')
             for year in self.calendar_years() + ['unknown']:

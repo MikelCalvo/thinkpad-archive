@@ -13,6 +13,7 @@ Open [thinkpadarchive.com](https://thinkpadarchive.com/) and search the complete
 - Source-backed technical specifications, historical context and dated evidence where available.
 - Repair manuals, specification sheets and official support links when available. Known broken document links retain their source and show a verified historical alternative where available.
 - Searchable driver/software listings with source-advertised operating systems and versions.
+- A **Parts** index with FRU search, model and category filters, and links to the original document pages. Parts coverage is partial; see [sources and scope](docs/parts-sources.md).
 - Separate firmware listings and installation cautions.
 - Source citations and a link to propose a correction.
 

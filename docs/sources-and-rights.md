@@ -24,6 +24,8 @@ A manufacturer listing records advertised package information on a model-specifi
 
 Source digests establish only the observed bytes, not publisher signatures, legal rights or future availability. A source digest need not be the hash of an installer. Catalogue record counts must not be presented as counts of distinct, verified executable downloads.
 
+The parts index records reference numbers, project-authored part categories and configuration notes, and links to the relevant pages of the original sources. The machine types describe the scope of each source, not a guarantee of fit for every configuration it covers. Original diagrams, full source tables, captured Parts Lookup responses and personal serial numbers are not included. The historical IBM EPRM records cite the [Ardent Tool mirror](https://eprm.ardent-tool.com/epr2a/3898.htm), not a Lenovo-hosted PDF. Only selected facts are indexed; neither the EPRM pages and diagrams nor the Lenovo Options Compatibility Matrix workbook are redistributed.
+
 ## Excluded from this repository and its history
 
 - IBM/Lenovo PDFs, installers, original README bodies and captured website files.

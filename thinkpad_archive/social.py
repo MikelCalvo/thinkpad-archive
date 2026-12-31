@@ -20,6 +20,12 @@ def page_metadata(current, lang, title, kind, selection, translations):
         else:
             heading = t['social_year_title'].format(year=selection) + ' · ' + t['site_name']
             description = t['social_year_description'].format(year=selection)
+    elif kind == 'parts':
+        heading = t['parts'] + ' · ' + t['site_name']
+        description = t['parts_intro']
+    elif kind == 'part-detail':
+        heading = title + ' · ' + t['site_name']
+        description = t['parts_intro']
     elif kind == 'stats':
         spanish = lang == 'es'
         heading = ('Estadísticas públicas' if spanish else 'Public statistics') + ' · ' + t['site_name']
